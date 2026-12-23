@@ -1,0 +1,103 @@
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+# Sample Products
+products = [
+    {
+        "id": 1,
+        "name": "Laptop",
+        "price": 45000,
+        "category": "Electronics"
+    },
+    {
+        "id": 2,
+        "name": "Mobile Phone",
+        "price": 20000,
+        "category": "Electronics"
+    },
+    {
+        "id": 3,
+        "name": "Headphones",
+        "price": 1500,
+        "category": "Accessories"
+    },
+    {
+        "id": 4,
+        "name": "Shoes",
+        "price": 2500,
+        "category": "Fashion"
+    }
+]
+
+# Shopping Cart
+cart = []
+
+
+# Home Page
+@app.route("/")
+def home():
+    return jsonify({
+        "message": "Welcome to My E-Commerce Store"
+    })
+
+
+# Get All Products
+@app.route("/products", methods=["GET"])
+def get_products():
+    return jsonify(products)
+
+
+# Search Products
+@app.route("/search", methods=["GET"])
+def search_products():
+    keyword = request.args.get("q", "").lower()
+
+    results = [
+        product for product in products
+        if keyword in product["name"].lower()
+    ]
+
+    return jsonify(results)
+
+
+# Add Product to Cart
+@app.route("/cart/add", methods=["POST"])
+def add_to_cart():
+
+    data = request.get_json(silent=True) or {}
+    product_id = data.get("product_id")
+
+    product = next(
+        (p for p in products if p["id"] == product_id),
+        None
+    )
+
+    if product:
+        cart.append(product)
+
+        return jsonify({
+            "message": "Product added successfully",
+            "cart": cart
+        })
+
+    return jsonify({
+        "error": "Product not found"
+    }), 404
+
+
+# View Cart
+@app.route("/cart", methods=["GET"])
+def view_cart():
+
+    total = sum(item["price"] for item in cart)
+
+    return jsonify({
+        "items": cart,
+        "total_price": total
+    })
+
+
+# Run Application
+if __name__ == "__main__":
+    app.run(debug=True)
